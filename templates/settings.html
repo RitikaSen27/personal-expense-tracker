@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <h2 class="mb-4">
+            <i class="fas fa-cog me-2"></i>Settings
+        </h2>
+
+        <!-- Budget Limits -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-rupee-sign me-2"></i>Budget Limits
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    Set daily and monthly spending limits for each category. You'll receive alerts when you exceed daily limits.
+                </p>
+
+                <form method="POST" action="{{ url_for('settings') }}">
+                    <div class="row">
+                        {% for category, limits in budget_limits.items() %}
+                        <div class="col-md-6 mb-4">
+                            <div class="card border-secondary">
+                                <div class="card-body">
+                                    <h5 class="card-title fw-bold">{{ category }}</h5>
+                                    <div class="mb-3">
+                                        <label for="daily_{{ category }}" class="form-label">Daily Limit</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">₹</span>
+                                            <input type="number" class="form-control" id="daily_{{ category }}" 
+                                                   name="daily_{{ category }}" value="{{ limits.daily }}" min="0" step="10" required>
+                                            <span class="input-group-text">per day</span>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="monthly_{{ category }}" class="form-label">Monthly Limit</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">₹</span>
+                                            <input type="number" class="form-control" id="monthly_{{ category }}" 
+                                                   name="monthly_{{ category }}" value="{{ limits.monthly }}" min="0" step="100" required>
+                                            <span class="input-group-text">per month</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <button type="submit" class="btn btn-primary btn-custom">
+                            <i class="fas fa-save me-1"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Current Budget Summary -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Current Budget Summary
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for category, limits in budget_limits.items() %}
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center p-3 border rounded">
+                            <h6 class="fw-bold">{{ category }}</h6>
+                            <div class="mb-2">
+                                <span class="text-primary fw-bold">₹{{ "%.0f"|format(limits.daily) }}</span>
+                                <small class="text-muted d-block">daily</small>
+                            </div>
+                            <div>
+                                <span class="text-success fw-bold">₹{{ "%.0f"|format(limits.monthly) }}</span>
+                                <small class="text-muted d-block">monthly</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-6 text-center">
+                        <h5 class="text-primary mb-0">
+                            Total Daily Budget: ₹{{ "%.0f"|format(budget_limits.values()|map(attribute='daily')|sum) }}
+                        </h5>
+                    </div>
+                    <div class="col-md-6 text-center">
+                        <h5 class="text-success mb-0">
+                            Total Monthly Budget: ₹{{ "%.0f"|format(budget_limits.values()|map(attribute='monthly')|sum) }}
+                        </h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tips Section -->
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>Budget Setting Tips
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>💡 Smart Budgeting</h6>
+                        <ul class="list-unstyled">
+                            <li>• Set realistic daily limits</li>
+                            <li>• Consider your income and expenses</li>
+                            <li>• Leave room for unexpected costs</li>
+                            <li>• Review and adjust monthly</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>📊 Category Guidelines</h6>
+                        <ul class="list-unstyled">
+                            <li>• Food: 10-15% of daily expenses</li>
+                            <li>• Transport: 15-20% of daily expenses</li>
+                            <li>• Entertainment: 5-10% of daily expenses</li>
+                            <li>• Shopping: 10-15% of daily expenses</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Add visual feedback when limits change
+document.addEventListener('DOMContentLoaded', function() {
+    const inputs = document.querySelectorAll('input[type="number"]');
+    
+    inputs.forEach(input => {
+        input.addEventListener('input', function() {
+            const card = this.closest('.card');
+            card.classList.add('border-primary');
+            
+            // Remove highlight after 2 seconds
+            setTimeout(() => {
+                card.classList.remove('border-primary');
+            }, 2000);
+        });
+    });
+});
+</script>
+{% endblock %}

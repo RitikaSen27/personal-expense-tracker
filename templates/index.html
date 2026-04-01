@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-4">
+            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+        </h2>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-rupee-sign fa-2x mb-2"></i>
+                <h4 class="card-title">Total Spending</h4>
+                <h2 class="mb-0">₹{{ "%.2f"|format(total_spending) }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-tags fa-2x mb-2"></i>
+                <h4 class="card-title">Categories</h4>
+                <h2 class="mb-0">{{ category_totals|length }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                <h4 class="card-title">Active Alerts</h4>
+                <h2 class="mb-0">{{ alerts|length }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alerts Section -->
+{% if alerts %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Budget Alerts
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for alert in alerts %}
+                <div class="alert alert-danger alert-custom">
+                    <strong>{{ alert.date }} - {{ alert.category }} ({{ alert.type|title }} Budget)</strong><br>
+                    Spent: ₹{{ "%.2f"|format(alert.spent) }} | Limit: ₹{{ "%.2f"|format(alert.limit) }} | Exceeded by: ₹{{ "%.2f"|format(alert.exceeded) }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <!-- Category Breakdown -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Spending by Category
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if category_totals %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th>Budget</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for category, amount in category_totals.items() %}
+                            <tr>
+                                <td>{{ category }}</td>
+                                <td>₹{{ "%.2f"|format(amount) }}</td>
+                                <td>₹{{ "%.2f"|format(BUDGET_LIMITS.get(category, {}).get('monthly', 0)) }}</td>
+                                <td>
+                                    {% set monthly_budget = BUDGET_LIMITS.get(category, {}).get('monthly', 0) %}
+                                    {% if monthly_budget > 0 %}
+                                        {% if amount <= monthly_budget %}
+                                            <span class="badge bg-success">OK</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Over</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-secondary">No Limit</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No expenses recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Expenses -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-clock me-2"></i>Recent Expenses
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_expenses %}
+                <div class="list-group">
+                    {% for expense in recent_expenses %}
+                    <div class="list-group-item expense-card">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ expense.category }}</h6>
+                            <small class="text-muted">{{ expense.date.strftime('%Y-%m-%d') }}</small>
+                        </div>
+                        <p class="mb-1">₹{{ "%.2f"|format(expense.amount) }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No expenses recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-custom w-100">
+                            <i class="fas fa-plus me-2"></i>Add Expense
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('view_expenses') }}" class="btn btn-info btn-custom w-100">
+                            <i class="fas fa-list me-2"></i>View All
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('daily_report') }}" class="btn btn-success btn-custom w-100">
+                            <i class="fas fa-calendar-day me-2"></i>Daily Report
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('analytics') }}" class="btn btn-warning btn-custom w-100">
+                            <i class="fas fa-chart-bar me-2"></i>Analytics
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

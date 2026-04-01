@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Add Expense - Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-plus-circle me-2"></i>Add New Expense
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('add_expense') }}">
+                    <div class="mb-3">
+                        <label for="date" class="form-label">
+                            <i class="fas fa-calendar me-1"></i>Date
+                        </label>
+                        <input type="date" class="form-control" id="date" name="date" 
+                               value="{{ (current_date or today) }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label">
+                            <i class="fas fa-tags me-1"></i>Category
+                        </label>
+                        <select class="form-select" id="category" name="category" required>
+                            <option value="">Select Category</option>
+                            {% for category in categories %}
+                            <option value="{{ category }}">{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">
+                            <i class="fas fa-rupee-sign me-1"></i>Amount (₹)
+                        </label>
+                        <input type="number" class="form-control" id="amount" name="amount" 
+                               step="0.01" min="0" placeholder="0.00" required>
+                    </div>
+
+                    <div class="mb-3" id="budget-info" style="display: none;">
+                        <div class="alert alert-info">
+                            <strong>Budget Limit:</strong> <span id="budget-limit"></span><br>
+                            <small class="text-muted">You'll be alerted if you exceed the daily limit for this category.</small>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary btn-custom me-md-2">
+                            <i class="fas fa-times me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-custom">
+                            <i class="fas fa-save me-1"></i>Add Expense
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Quick Budget Reference -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Budget Limits
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for category, limits in BUDGET_LIMITS.items() %}
+                    <div class="col-md-4 mb-2">
+                        <div class="p-2 border rounded">
+                            <strong>{{ category }}</strong><br>
+                            <span class="text-primary">₹{{ "%.0f"|format(limits.daily) }}/day</span><br>
+                            <span class="text-success">₹{{ "%.0f"|format(limits.monthly) }}/month</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('category').addEventListener('change', function() {
+    const category = this.value;
+    const budgetInfo = document.getElementById('budget-info');
+    const budgetLimit = document.getElementById('budget-limit');
+    
+    if (category) {
+        // Budget limits from Flask template
+        const budgets = {
+            {% for cat, limits in BUDGET_LIMITS.items() %}
+            "{{ cat }}": {daily: {{ limits.daily }}, monthly: {{ limits.monthly }}},
+            {% endfor %}
+        };
+        
+        budgetLimit.innerHTML = '₹' + budgets[category].daily + ' per day / ₹' + budgets[category].monthly + ' per month';
+        budgetInfo.style.display = 'block';
+    } else {
+        budgetInfo.style.display = 'none';
+    }
+});
+
+// Set today's date as default
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date').value = today;
+});
+</script>
+{% endblock %}

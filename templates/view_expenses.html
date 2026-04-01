@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}View Expenses - Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-list me-2"></i>All Expenses
+            </h2>
+            <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-custom">
+                <i class="fas fa-plus me-1"></i>Add New Expense
+            </a>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                {% if expenses %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="expenses-table">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in expenses %}
+                            <tr>
+                                <td>{{ expense.date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ expense.category }}</span>
+                                </td>
+                                <td class="fw-bold">₹{{ "%.2f"|format(expense.amount) }}</td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="viewDetails('{{ expense.date.strftime('%Y-%m-%d') }}', '{{ expense.category }}', {{ expense.amount }})">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteExpense({{ expense.original_index }}, '{{ expense.category }}', {{ expense.amount }}, '{{ expense.date.strftime('%Y-%m-%d') }}')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-dark">
+                            <tr>
+                                <th colspan="2">Total ({{ total_expenses }} expenses)</th>
+                                <th>₹{{ "%.2f"|format(total_amount) }}</th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                            </table>
+                        </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Expenses Found</h4>
+                    <p class="text-muted">Start by adding your first expense!</p>
+                    <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-custom">
+                        <i class="fas fa-plus me-1"></i>Add Your First Expense
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Expense Details Modal -->
+<div class="modal fade" id="expenseModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-receipt me-2"></i>Expense Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-sm-4">
+                        <strong>Date:</strong>
+                    </div>
+                    <div class="col-sm-8" id="modal-date"></div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-sm-4">
+                        <strong>Category:</strong>
+                    </div>
+                    <div class="col-sm-8" id="modal-category"></div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-sm-4">
+                        <strong>Amount:</strong>
+                    </div>
+                    <div class="col-sm-8" id="modal-amount"></div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-sm-4">
+                        <strong>Daily Budget:</strong>
+                    </div>
+                    <div class="col-sm-8" id="modal-budget"></div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-sm-4">
+                        <strong>Status:</strong>
+                    </div>
+                    <div class="col-sm-8" id="modal-status"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function viewDetails(date, category, amount) {
+    // Budget limits from Flask template
+    const budgets = {
+        {% for cat, limits in BUDGET_LIMITS.items() %}
+        "{{ cat }}": {daily: {{ limits.daily }}, monthly: {{ limits.monthly }}},
+        {% endfor %}
+    };
+
+    document.getElementById('modal-date').textContent = date;
+    document.getElementById('modal-category').textContent = category;
+    document.getElementById('modal-amount').textContent = '₹' + amount.toFixed(2);
+    document.getElementById('modal-budget').textContent = '₹' + budgets[category].daily + ' per day / ₹' + budgets[category].monthly + ' per month';
+
+    const budget = budgets[category];
+    const statusElement = document.getElementById('modal-status');
+    
+    if (amount <= budget) {
+        statusElement.innerHTML = '<span class="badge bg-success">Within Budget</span>';
+    } else {
+        statusElement.innerHTML = '<span class="badge bg-danger">Over Budget</span>';
+    }
+
+    const modal = new bootstrap.Modal(document.getElementById('expenseModal'));
+    modal.show();
+}
+
+// Add search/filter functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.getElementById('expenses-table');
+    if (table) {
+        // Add search input above table
+        const searchDiv = document.createElement('div');
+        searchDiv.className = 'mb-3';
+        searchDiv.innerHTML = `
+            <input type="text" id="searchInput" class="form-control" placeholder="Search expenses...">
+        `;
+        table.parentNode.insertBefore(searchDiv, table);
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            const filter = this.value.toLowerCase();
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+
+            for (let i = 0; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName('td');
+                let found = false;
+                
+                for (let j = 0; j < cells.length - 1; j++) { // Exclude actions column
+                    if (cells[j].textContent.toLowerCase().indexOf(filter) > -1) {
+                        found = true;
+                        break;
+                    }
+                }
+                
+                rows[i].style.display = found ? '' : 'none';
+            }
+        });
+    }
+});
+
+function deleteExpense(index, category, amount, date) {
+    if (confirm(`Are you sure you want to delete this expense?\n\nCategory: ${category}\nAmount: ₹${amount.toFixed(2)}\nDate: ${date}`)) {
+        // Create a form to submit POST request
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/delete_expense/${index}`;
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

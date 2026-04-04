@@ -9,31 +9,48 @@
             <i class="fas fa-chart-bar me-2"></i>Analytics & Insights
         </h2>
 
-        {% if chart_data %}
-        <!-- Charts Section -->
-        <div class="row mb-4">
-            <div class="col-md-6 mb-4">
-                <div class="card">
-                    <div class="card-header">
-                        <h5 class="mb-0">
-                            <i class="fas fa-chart-pie me-2"></i>Spending by Category
-                        </h5>
+        <!-- Analytics View Selector -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <label for="viewType" class="form-label fw-bold">
+                            <i class="fas fa-calendar-alt me-2"></i>Analytics Period
+                        </label>
+                        <select class="form-select" id="viewType" onchange="changeView(this.value)">
+                            <option value="monthly" {% if view_type == 'monthly' %}selected{% endif %}>Monthly Analytics</option>
+                            <option value="daily" {% if view_type == 'daily' %}selected{% endif %}>Daily Analytics</option>
+                        </select>
                     </div>
-                    <div class="card-body text-center">
-                        <img src="data:image/png;base64,{{ chart_data }}" class="img-fluid" alt="Category Spending Chart">
+                    <div class="col-md-6">
+                        <p class="text-muted mb-0 mt-4">
+                            {% if view_type == 'daily' %}
+                                <i class="fas fa-info-circle me-2"></i>View daily spending patterns across all categories over time
+                            {% else %}
+                                <i class="fas fa-info-circle me-2"></i>View total spending breakdown by category for all time
+                            {% endif %}
+                        </p>
                     </div>
                 </div>
             </div>
-
-            <div class="col-md-6 mb-4">
+        </div>
+        {% if chart_data %}
+        <!-- Single Chart Section -->
+        <div class="row mb-4">
+            <div class="col-12">
                 <div class="card">
                     <div class="card-header">
                         <h5 class="mb-0">
-                            <i class="fas fa-chart-line me-2"></i>Monthly Spending Trend
+                            <i class="fas fa-chart-bar me-2"></i>
+                            {% if view_type == 'daily' %}
+                                Daily Category Breakdown
+                            {% else %}
+                                Total Spending by Category
+                            {% endif %}
                         </h5>
                     </div>
                     <div class="card-body text-center">
-                        <img src="data:image/png;base64,{{ trend_data }}" class="img-fluid" alt="Monthly Trend Chart">
+                        <img src="data:image/png;base64,{{ chart_data }}" class="img-fluid" alt="Analytics Chart">
                     </div>
                 </div>
             </div>
@@ -183,4 +200,11 @@
         {% endif %}
     </div>
 </div>
+
+<script>
+function changeView(viewType) {
+    // Redirect to analytics page with the selected view type
+    window.location.href = "{{ url_for('analytics') }}?view=" + viewType;
+}
+</script>
 {% endblock %}

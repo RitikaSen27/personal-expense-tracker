@@ -267,57 +267,79 @@ def analytics():
     """Analytics and charts"""
     ensure_csv_exists()
     
+    # Get the view type from query parameter (default to 'monthly')
+    view_type = request.args.get('view', 'monthly')
+    
     try:
         df = pd.read_csv(FILE)
         if df.empty:
-            return render_template('analytics.html', chart_data=None)
+            return render_template('analytics.html', chart_data=None, view_type=view_type)
         
-        # Generate chart
-        category_totals = df.groupby('category')['amount'].sum()
-        
-        # Create bar chart
-        plt.figure(figsize=(10, 6))
-        category_totals.plot(kind='bar', color='skyblue')
-        plt.title('Expenses by Category')
-        plt.xlabel('Category')
-        plt.ylabel('Amount (₹)')
-        plt.xticks(rotation=45)
-        plt.tight_layout()
-        
-        # Convert to base64
-        img = io.BytesIO()
-        plt.savefig(img, format='png', bbox_inches='tight')
-        img.seek(0)
-        chart_data = base64.b64encode(img.getvalue()).decode()
-        plt.close()
-        
-        # Monthly trend (if enough data)
         df['date'] = pd.to_datetime(df['date'])
-        df['month'] = df['date'].dt.to_period('M')
-        monthly_totals = df.groupby('month')['amount'].sum()
         
-        plt.figure(figsize=(10, 6))
-        monthly_totals.plot(kind='line', marker='o', color='green')
-        plt.title('Monthly Spending Trend')
-        plt.xlabel('Month')
-        plt.ylabel('Amount (₹)')
-        plt.xticks(rotation=45)
-        plt.tight_layout()
-        
-        img2 = io.BytesIO()
-        plt.savefig(img2, format='png', bbox_inches='tight')
-        img2.seek(0)
-        trend_data = base64.b64encode(img2.getvalue()).decode()
-        plt.close()
+        if view_type == 'daily':
+            # Daily Analytics: Show only daily category spending line chart
+            df['day'] = df['date'].dt.date
+            daily_category_totals = df.groupby(['day', 'category'])['amount'].sum().unstack(fill_value=0)
+            
+            # Create daily category spending chart
+            plt.figure(figsize=(12, 6))
+            daily_category_totals.plot(kind='line', marker='o')
+            plt.title('Daily Spending by Category')
+            plt.xlabel('Date')
+            plt.ylabel('Amount (₹)')
+            plt.legend(title='Category', bbox_to_anchor=(1.05, 1), loc='upper left')
+            plt.xticks(rotation=45)
+            plt.tight_layout()
+            
+            img = io.BytesIO()
+            plt.savefig(img, format='png', bbox_inches='tight')
+            img.seek(0)
+            chart_data = base64.b64encode(img.getvalue()).decode()
+            plt.close()
+            
+            # No second chart for daily view
+            trend_data = None
+            
+            # Daily category totals for table
+            category_totals = df.groupby('category')['amount'].sum().to_dict()
+            
+        else:  # monthly view
+            # Monthly Analytics: Show only total spending by category bar chart
+            category_totals = df.groupby('category')['amount'].sum()
+            
+            # Create bar chart
+            plt.figure(figsize=(10, 6))
+            category_totals.plot(kind='bar', color='skyblue')
+            plt.title('Total Expenses by Category')
+            plt.xlabel('Category')
+            plt.ylabel('Amount (₹)')
+            plt.xticks(rotation=45)
+            plt.tight_layout()
+            
+            img = io.BytesIO()
+            plt.savefig(img, format='png', bbox_inches='tight')
+            img.seek(0)
+            chart_data = base64.b64encode(img.getvalue()).decode()
+            plt.close()
+            
+            # No second chart for monthly view
+            trend_data = None
+            
+            category_totals = category_totals.to_dict()
         
         return render_template('analytics.html', 
                              chart_data=chart_data, 
                              trend_data=trend_data,
-                             category_totals=category_totals.to_dict(),
+                             category_totals=category_totals,
+                             view_type=view_type,
                              BUDGET_LIMITS=BUDGET_LIMITS)
                              
     except Exception as e:
-        return render_template('analytics.html', chart_data=None, BUDGET_LIMITS=BUDGET_LIMITS)
+        return render_template('analytics.html', 
+                             chart_data=None, 
+                             view_type=view_type,
+                             BUDGET_LIMITS=BUDGET_LIMITS)
 
 @app.route('/settings', methods=['GET', 'POST'])
 def settings():
@@ -341,4 +363,4 @@ def settings():
     return render_template('settings.html', budget_limits=BUDGET_LIMITS)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)
